@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: app
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: backend }
+  template:
+    metadata:
+      labels: { app: backend }
+    spec:
+      volumes:
+      - name: kv-secrets
+        csi:
+          driver: secrets-store.csi.k8s.io
+          readOnly: true
+          volumeAttributes:
+            secretProviderClass: kv-spc
+      containers:
+      - name: backend
+        image: <youracr>.azurecr.io/backend-dotnet:v1
+        ports:
+        - containerPort: 8080
+        env:
+        - name: ASPNETCORE_URLS
+          value: http://+:5000
+        volumeMounts:
+        - name: kv-secrets
+          mountPath: "/mnt/secrets"
+          readOnly: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-svc
+  namespace: app
+spec:
+  selector: { app: backend }
+  ports:
+  - port: 5000
+    targetPort: 5000

@@ -1,0 +1,10 @@
+{
+  "detected_port": 8080,
+  "assembly_name": "backend.dll",
+  "updated_files": [
+    "k8s/backend/deployment-svc.yaml",
+    "k8s/frontend/deployment-svc.yaml",
+    "azure-pipelines-infra.yml",
+    "azure-pipelines-app.yml"
+  ]
+}
