@@ -1,0 +1,28 @@
+name: Build and Push
+on:
+  push:
+    paths:
+      - 'frontend/**'
+      - 'backend/**'
+      - '.github/workflows/**'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Az login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+      - name: ACR login
+        run: az acr login --name ${{ secrets.ACR_NAME }}
+      - name: Build & Push Frontend
+        run: |
+          ACR=${{ secrets.ACR_NAME }}.azurecr.io
+          docker build -t $ACR/frontend-react:${{ github.sha }} ./frontend
+          docker push $ACR/frontend-react:${{ github.sha }}
+      - name: Build & Push Backend
+        run: |
+          ACR=${{ secrets.ACR_NAME }}.azurecr.io
+          docker build -t $ACR/backend-dotnet:${{ github.sha }} ./backend
+          docker push $ACR/backend-dotnet:${{ github.sha }}

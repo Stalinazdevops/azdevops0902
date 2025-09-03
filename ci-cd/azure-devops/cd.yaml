@@ -1,0 +1,21 @@
+trigger: none
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+- checkout: self
+- task: AzureCLI@2
+  inputs:
+    azureSubscription: '$(AZURE_SVC_CONN)'
+    scriptType: bash
+    scriptLocation: inlineScript
+    inlineScript: |
+      az aks get-credentials -g $(RG_NAME) -n $(AKS_NAME) --overwrite-existing
+      ACR=$(ACR_NAME).azurecr.io
+      sed -i "s|<youracr>.azurecr.io/frontend-react:v1|$ACR/frontend-react:$(Build.SourceVersion)|" k8s/frontend/deployment-svc.yaml
+      sed -i "s|<youracr>.azurecr.io/backend-dotnet:v1|$ACR/backend-dotnet:$(Build.SourceVersion)|" k8s/backend/deployment-svc.yaml
+      kubectl apply -f k8s/base/
+      kubectl apply -f k8s/backend/
+      kubectl apply -f k8s/frontend/
+      kubectl apply -f k8s/ingress/

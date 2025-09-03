@@ -1,0 +1,8 @@
+{
+  "name": "frontend-react",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "echo \"Building placeholder React app\" && mkdir -p build && cp -r public/* build/"
+  }
+}

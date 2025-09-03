@@ -1,0 +1,26 @@
+name: Deploy to AKS
+on:
+  workflow_run:
+    workflows: ["Build and Push"]
+    types: ["completed"]
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Az login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+      - name: Get AKS credentials
+        run: az aks get-credentials -g ${{ secrets.RG_NAME }} -n ${{ secrets.AKS_NAME }} --overwrite-existing
+      - name: Update images and deploy
+        run: |
+          ACR=${{ secrets.ACR_NAME }}.azurecr.io
+          sed -i "s|<youracr>.azurecr.io/frontend-react:v1|$ACR/frontend-react:${{ github.sha }}|" k8s/frontend/deployment-svc.yaml
+          sed -i "s|<youracr>.azurecr.io/backend-dotnet:v1|$ACR/backend-dotnet:${{ github.sha }}|" k8s/backend/deployment-svc.yaml
+          kubectl apply -f k8s/base/
+          kubectl apply -f k8s/backend/
+          kubectl apply -f k8s/frontend/
+          kubectl apply -f k8s/ingress/

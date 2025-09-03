@@ -1,0 +1,20 @@
+trigger:
+- main
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+- checkout: self
+- task: AzureCLI@2
+  inputs:
+    azureSubscription: '$(AZURE_SVC_CONN)'
+    scriptType: bash
+    scriptLocation: inlineScript
+    inlineScript: |
+      az acr login --name $(ACR_NAME)
+      ACR=$(ACR_NAME).azurecr.io
+      docker build -t $ACR/frontend-react:$(Build.SourceVersion) ./frontend
+      docker push $ACR/frontend-react:$(Build.SourceVersion)
+      docker build -t $ACR/backend-dotnet:$(Build.SourceVersion) ./backend
+      docker push $ACR/backend-dotnet:$(Build.SourceVersion)
